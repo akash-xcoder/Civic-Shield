@@ -1,0 +1,836 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CivicShield — Ward 14 Emergency Command</title>
+    <meta
+      name="description"
+      content="Community disaster preparedness and emergency information dashboard with tiered alerts, SOS beacon, interactive SVG shelter and hazard map, crowdsourced ground-truth feed, preparedness checklist, and offline-ready emergency directory."
+    />
+    <meta property="og:title" content="CivicShield — Ward 14 Emergency Command" />
+    <meta
+      property="og:description"
+      content="Community disaster preparedness and emergency information system for Ward 14 residents and volunteers."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">Skip to emergency dashboard</a>
+
+    <div class="app-shell" id="top">
+      <!-- 1. Header Navigation -->
+      <header class="top-nav" role="banner">
+        <a href="#top" class="brand-wordmark">
+          <span>CivicShield</span>
+          <span class="brand-badge">W14</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Dashboard sections">
+          <a href="#hazard-map" class="nav-link">Map Grid</a>
+          <a href="#ground-feed" class="nav-link">Ground Reports</a>
+          <a href="#emergency-directory" class="nav-link">Directory</a>
+          <a href="#preparedness-checklist" class="nav-link">Readiness</a>
+        </nav>
+
+        <div class="nav-action">
+          <button
+            type="button"
+            id="theme-toggle-btn"
+            class="theme-btn"
+            role="switch"
+            aria-checked="false"
+            aria-label="Toggle Low-Bandwidth Mode"
+          >
+            <span class="toggle-track" aria-hidden="true">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span id="theme-toggle-label">Low-Bandwidth</span>
+          </button>
+
+          <button
+            type="button"
+            id="lite-mode-toggle"
+            class="lite-toggle-btn"
+            role="switch"
+            aria-checked="false"
+            aria-label="Toggle Dark Mode"
+          >
+            <span class="toggle-track" aria-hidden="true">
+              <span class="toggle-thumb"></span>
+            </span>
+            <span id="lite-mode-label" class="toggle-label">Dark Mode</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. Live Tiered Alert Banner -->
+      <section
+        id="alert-banner"
+        class="alert-banner alert-warning"
+        aria-label="Neighborhood Emergency Alert Status"
+        aria-live="polite"
+        data-alert-level="warning"
+      >
+        <div class="alert-main">
+          <span class="alert-icon" id="alert-icon" aria-hidden="true"></span>
+          <div class="alert-copy">
+            <div class="alert-headline-row">
+              <strong id="alert-tier-label" class="alert-tier-label">ORANGE ALERT</strong>
+              <h1 id="alert-title" class="alert-title">
+                Heavy Rainfall &amp; Flood Warning — Ward 14
+              </h1>
+            </div>
+            <p id="alert-instructions" class="alert-instructions">
+              River level at 4.8m and rising. Move valuables upstairs, avoid Old Mill Bridge, and prepare go-bags for possible evacuation.
+            </p>
+          </div>
+        </div>
+
+        <div class="alert-controls">
+          <label for="alert-level-select" class="alert-sim-caption">Alert Sim</label>
+          <select id="alert-level-select" class="select-control alert-select">
+            <option value="normal">Normal (Green)</option>
+            <option value="watch">Watch (Yellow)</option>
+            <option value="warning" selected>Warning (Orange)</option>
+            <option value="emergency">Emergency (Red)</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 3. Telemetry & Quick-Action SOS / Safe-Check Strip -->
+      <section class="action-bar-wrapper" aria-labelledby="quick-actions-heading">
+        <div class="action-bar-panel">
+          <h2 id="quick-actions-heading" class="sr-only">Resident Safe-Check and SOS Controls</h2>
+
+          <div class="metric-group">
+            <div class="metric-item">
+              <span class="metric-label">Safe Marked</span>
+              <span id="safe-counter" class="metric-value tabular-nums">418</span>
+            </div>
+            <span class="metric-divider" aria-hidden="true"></span>
+            <div class="metric-item">
+              <span class="metric-label">Open Shelters</span>
+              <span id="shelter-open-count" class="metric-value tabular-nums">3/3</span>
+            </div>
+            <span class="metric-divider" aria-hidden="true"></span>
+            <div class="metric-item">
+              <span class="metric-label">Active SOS</span>
+              <span id="sos-counter" class="metric-value metric-value-sos tabular-nums">1</span>
+            </div>
+            <span class="metric-divider metric-divider-wide" aria-hidden="true"></span>
+            <div class="active-ticket-badge">
+              <span class="metric-label">Priority Dispatch</span>
+              <button
+                type="button"
+                id="sos-queue-toggle-btn"
+                class="active-ticket-pill"
+                aria-expanded="false"
+                aria-controls="sos-tickets-section"
+              >
+                <span id="priority-dispatch-text">SOS-1402 · East Basin Lane 4</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="action-buttons">
+            <button
+              type="button"
+              id="safe-check-toggle-btn"
+              class="btn btn-safe"
+              aria-expanded="false"
+              aria-controls="safe-check-drawer"
+            >
+              &#10003; Mark Myself Safe
+            </button>
+            <button type="button" id="open-sos-modal-btn" class="btn btn-sos">
+              &#9650; Trigger SOS Beacon
+            </button>
+          </div>
+        </div>
+
+        <div id="user-safe-summary" class="user-safe-summary" hidden></div>
+
+        <!-- Inline Expandable Safe-Check Drawer -->
+        <div id="safe-check-drawer" class="safe-check-drawer" hidden>
+          <form id="safe-check-form" class="inline-form" novalidate>
+            <div class="form-field">
+              <label for="safe-name">Resident Full Name</label>
+              <input
+                type="text"
+                id="safe-name"
+                name="name"
+                placeholder="e.g., Priya Nair"
+                autocomplete="name"
+                required
+              />
+            </div>
+
+            <div class="form-field">
+              <label for="safe-ward">Neighborhood / Sector</label>
+              <select id="safe-ward" name="ward" required>
+                <option value="Ward 14 — North Sector">Ward 14 — North Sector</option>
+                <option value="Ward 14 — Riverbank Colony">Ward 14 — Riverbank Colony</option>
+                <option value="Ward 14 — Highland Terrace">Ward 14 — Highland Terrace</option>
+                <option value="Ward 14 — Old Market">Ward 14 — Old Market</option>
+                <option value="Ward 14 — Mill Creek Flats">Ward 14 — Mill Creek Flats</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label for="safe-status-select">Safety Status</label>
+              <select id="safe-status-select" name="status" required>
+                <option value="Safe at Home">Safe at Home</option>
+                <option value="Safe at Relief Shelter">Safe at Relief Shelter</option>
+                <option value="Evacuating to Higher Ground">Evacuating to Higher Ground</option>
+              </select>
+            </div>
+
+            <div class="inline-form-actions">
+              <button type="submit" class="btn btn-safe-solid btn-sm">Save Status</button>
+              <button type="button" id="clear-safe-btn" class="btn btn-ghost btn-sm" hidden>
+                Clear Status
+              </button>
+              <button type="button" id="cancel-safe-btn" class="btn btn-ghost btn-sm">Cancel</button>
+            </div>
+            <p id="safe-form-error" class="form-error" role="alert" hidden></p>
+          </form>
+        </div>
+
+        <!-- Active SOS Tickets Queue -->
+        <div id="sos-tickets-section" class="sos-tickets-section" hidden>
+          <div class="subbar-header">
+            <h3 class="subbar-title">Active SOS Dispatch Queue</h3>
+            <span class="meta-text">Stored locally for responder handoff</span>
+          </div>
+          <ul id="sos-tickets-list" class="sos-tickets-list" aria-live="polite"></ul>
+        </div>
+      </section>
+
+      <!-- 4. Tactical 4-Quadrant Grid -->
+      <main id="main-content" class="dashboard-main">
+        <!-- QUADRANT 1: Interactive Neighborhood Hazard & Relief Map -->
+        <section id="hazard-map" class="quadrant" aria-labelledby="map-section-heading">
+          <div class="quad-header">
+            <div class="quad-title-wrap">
+              <span class="quad-id">[SEC.01]</span>
+              <h2 id="map-section-heading" class="panel-title">Ward 14 Hazard &amp; Relief Map</h2>
+            </div>
+
+            <div class="segmented-control" role="group" aria-label="Filter map markers">
+              <button type="button" class="seg-btn is-active" data-map-filter="all" aria-pressed="true">
+                All
+              </button>
+              <button type="button" class="seg-btn" data-map-filter="shelters" aria-pressed="false">
+                Shelters
+              </button>
+              <button type="button" class="seg-btn" data-map-filter="hazards" aria-pressed="false">
+                Hazard Zones
+              </button>
+              <button type="button" class="seg-btn" data-map-filter="roadblocks" aria-pressed="false">
+                Roadblocks
+              </button>
+            </div>
+          </div>
+
+          <div class="map-grid-split">
+            <div class="map-canvas-container">
+              <svg
+                id="ward-svg-map"
+                class="ward-svg-map"
+                viewBox="0 0 820 460"
+                role="img"
+                aria-label="Interactive vector map of Ward 14 showing Kaveri River, arterial roads, flood zones, relief shelters, medical camps, and roadblocks"
+              >
+                <defs>
+                  <pattern id="grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                    <path
+                      d="M 40 0 L 0 0 0 40"
+                      fill="none"
+                      stroke="var(--border-subtle)"
+                      stroke-width="0.8"
+                      stroke-dasharray="3 3"
+                    />
+                  </pattern>
+                  <pattern
+                    id="flood-hatch-high"
+                    width="12"
+                    height="12"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="12"
+                      stroke="var(--accent-emergency)"
+                      stroke-width="1.8"
+                      stroke-opacity="0.38"
+                    />
+                  </pattern>
+                  <pattern
+                    id="flood-hatch-mod"
+                    width="12"
+                    height="12"
+                    patternUnits="userSpaceOnUse"
+                    patternTransform="rotate(45)"
+                  >
+                    <line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="12"
+                      stroke="var(--accent-warning)"
+                      stroke-width="1.8"
+                      stroke-opacity="0.38"
+                    />
+                  </pattern>
+                </defs>
+
+                <!-- Base Archival Map Canvas & Tactical Grid -->
+                <rect width="820" height="460" fill="var(--bg-primary)" />
+                <rect width="820" height="460" fill="url(#grid-pattern)" />
+
+                <!-- Highland Terrace Contour -->
+                <path
+                  d="M 0 150 Q 140 135 230 70 Q 290 25 360 0 L 0 0 Z"
+                  fill="var(--bg-card)"
+                  stroke="var(--border-ink)"
+                  stroke-width="1.5"
+                />
+                <path
+                  d="M 0 105 Q 110 92 185 38 Q 220 15 255 0"
+                  fill="none"
+                  stroke="var(--border-subtle)"
+                  stroke-width="1.2"
+                  stroke-dasharray="4 4"
+                />
+                <text x="20" y="30" class="map-zone-caption">HIGHLAND TERRACE (+18m)</text>
+
+                <!-- Flood-Prone Hazard Zones (Interactive) -->
+                <g id="map-hazard-layer">
+                  <g
+                    class="map-hazard-zone"
+                    data-feature-id="hazard-east-basin"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Lowland East Basin — High Flood Risk Hazard Zone"
+                  >
+                    <path
+                      d="M 480 235 Q 570 195 685 210 L 795 265 L 775 415 Q 640 430 510 385 Q 455 320 480 235 Z"
+                      fill="var(--accent-emergency)"
+                      fill-opacity="0.12"
+                      stroke="var(--accent-emergency)"
+                      stroke-width="2"
+                      stroke-dasharray="6 4"
+                    />
+                    <path
+                      d="M 480 235 Q 570 195 685 210 L 795 265 L 775 415 Q 640 430 510 385 Q 455 320 480 235 Z"
+                      fill="url(#flood-hatch-high)"
+                    />
+                    <text x="585" y="340" class="map-hazard-label map-hazard-high">LOWLAND EAST BASIN</text>
+                    <text x="585" y="356" class="map-hazard-sublabel">High Flood Risk · 1.4m</text>
+                  </g>
+
+                  <g
+                    class="map-hazard-zone"
+                    data-feature-id="hazard-mill-creek"
+                    role="button"
+                    tabindex="0"
+                    aria-label="Mill Creek Flats — Moderate Waterlogging Hazard Zone"
+                  >
+                    <path
+                      d="M 165 280 Q 260 250 375 290 L 395 405 Q 285 435 170 390 Z"
+                      fill="var(--accent-warning)"
+                      fill-opacity="0.12"
+                      stroke="var(--accent-warning)"
+                      stroke-width="2"
+                      stroke-dasharray="6 4"
+                    />
+                    <path
+                      d="M 165 280 Q 260 250 375 290 L 395 405 Q 285 435 170 390 Z"
+                      fill="url(#flood-hatch-mod)"
+                    />
+                    <text x="200" y="366" class="map-hazard-label map-hazard-mod">MILL CREEK FLATS</text>
+                    <text x="200" y="382" class="map-hazard-sublabel">Waterlogging · 0.6m</text>
+                  </g>
+                </g>
+
+                <!-- Kaveri River & Creek -->
+                <g id="map-water-layer" aria-hidden="true">
+                  <path
+                    d="M 0 328 C 110 315, 195 270, 315 265 C 425 260, 495 190, 610 175 C 700 162, 765 190, 820 212"
+                    fill="none"
+                    stroke="var(--accent-info)"
+                    stroke-width="22"
+                    stroke-linecap="round"
+                    stroke-opacity="0.22"
+                  />
+                  <path
+                    d="M 0 328 C 110 315, 195 270, 315 265 C 425 260, 495 190, 610 175 C 700 162, 765 190, 820 212"
+                    fill="none"
+                    stroke="var(--accent-info)"
+                    stroke-width="3"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M 290 272 C 300 330, 325 395, 342 460"
+                    fill="none"
+                    stroke="var(--accent-info)"
+                    stroke-width="6"
+                    stroke-opacity="0.3"
+                  />
+                  <text x="415" y="214" class="map-water-label" transform="rotate(-18 415 214)">
+                    KAVERI RIVER (4.8m — RISING)
+                  </text>
+                </g>
+
+                <!-- Arterial Roads & Bridges -->
+                <g id="map-roads-layer" aria-hidden="true">
+                  <path
+                    d="M 25 112 L 245 88 L 520 82 L 795 95"
+                    fill="none"
+                    stroke="var(--border-ink)"
+                    stroke-width="4.5"
+                    stroke-linecap="round"
+                  />
+                  <path
+                    d="M 25 112 L 245 88 L 520 82 L 795 95"
+                    fill="none"
+                    stroke="var(--bg-primary)"
+                    stroke-width="1"
+                    stroke-dasharray="7 7"
+                  />
+                  <text x="330" y="70" class="map-road-label">HIGHLAND BYPASS (CLEAR)</text>
+
+                  <path
+                    d="M 165 20 L 175 180 L 142 320 L 122 440"
+                    fill="none"
+                    stroke="var(--border-ink)"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+                  <text x="182" y="160" class="map-road-label">STATION RD</text>
+
+                  <path
+                    d="M 435 20 L 435 235 L 448 310 L 465 445"
+                    fill="none"
+                    stroke="var(--border-ink)"
+                    stroke-width="3.5"
+                    stroke-linecap="round"
+                  />
+                  <text x="446" y="182" class="map-road-label">MARKET CROSS AVE</text>
+
+                  <path
+                    d="M 40 245 L 285 215 L 545 148 L 785 152"
+                    fill="none"
+                    stroke="var(--text-secondary)"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  />
+                  <text x="612" y="140" class="map-road-label">RIVERBANK RD</text>
+
+                  <path
+                    d="M 655 88 L 655 268 L 615 435"
+                    fill="none"
+                    stroke="var(--text-secondary)"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                  />
+                </g>
+
+                <!-- Dynamic Pin Layer (Populated by script.js) -->
+                <g id="map-pins-layer"></g>
+
+                <!-- Compass Rose -->
+                <g transform="translate(772, 46)" aria-hidden="true">
+                  <rect x="-17" y="-17" width="34" height="34" fill="var(--panel)" stroke="var(--border-ink)" stroke-width="1.5" />
+                  <polygon points="0,-11 4,0 0,-3 -4,0" fill="var(--border-ink)" />
+                  <polygon points="0,11 4,0 0,3 -4,0" fill="var(--border-subtle)" />
+                  <text x="0" y="-12" text-anchor="middle" class="map-compass-n">N</text>
+                </g>
+              </svg>
+
+              <div class="map-legend" aria-label="Map Legend">
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-shelter" aria-hidden="true"></span>
+                  Relief Shelter
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-medical" aria-hidden="true"></span>
+                  Medical Camp
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-roadblock" aria-hidden="true"></span>
+                  Blocked Road
+                </span>
+                <span class="legend-item">
+                  <span class="legend-swatch swatch-hazard" aria-hidden="true"></span>
+                  Flood Zone
+                </span>
+              </div>
+            </div>
+
+            <!-- Map Inspector Sidebar -->
+            <aside class="map-inspector" aria-live="polite" aria-label="Selected Location Details">
+              <div id="map-detail-content" class="map-detail-content"></div>
+
+              <div class="map-quick-list-wrap">
+                <h3 class="subbar-title">Active Ward Nodes</h3>
+                <ul id="map-locations-list" class="map-locations-list"></ul>
+              </div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- QUADRANT 2: Crowdsourced Ground-Truth Feed -->
+        <section id="ground-feed" class="quadrant" aria-labelledby="feed-heading">
+          <div class="quad-header">
+            <div class="quad-title-wrap">
+              <span class="quad-id">[SEC.02]</span>
+              <h2 id="feed-heading" class="panel-title">Crowdsourced Ground Feed</h2>
+            </div>
+
+            <button
+              type="button"
+              id="volunteer-mode-toggle"
+              class="volunteer-toggle-btn"
+              role="switch"
+              aria-checked="false"
+            >
+              <span class="toggle-track" aria-hidden="true">
+                <span class="toggle-thumb"></span>
+              </span>
+              <span class="toggle-label">Volunteer / Admin Mode</span>
+            </button>
+          </div>
+
+          <div class="feed-panel-inner">
+            <div id="volunteer-mode-notice" class="volunteer-notice" hidden>
+              Volunteer moderation active: mark verified updates as OFFICIAL VERIFIED or delete false rumors.
+            </div>
+
+            <!-- Post Ground Update Form -->
+            <form id="post-report-form" class="report-form" novalidate>
+              <div class="report-form-grid">
+                <div class="form-field">
+                  <label for="report-category">Category</label>
+                  <select id="report-category" name="category" required>
+                    <option value="Hazard">Hazard</option>
+                    <option value="Road Status">Road Status</option>
+                    <option value="Shelter & Aid">Shelter &amp; Aid</option>
+                    <option value="Utilities">Utilities</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label for="report-location">Location / Landmark</label>
+                  <input
+                    type="text"
+                    id="report-location"
+                    name="location"
+                    placeholder="e.g., Station Road Junction"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div class="report-desc-row">
+                <div class="form-field flex-grow">
+                  <label for="report-description">Ground Update Description</label>
+                  <textarea
+                    id="report-description"
+                    name="description"
+                    rows="2"
+                    placeholder="Share factual conditions (water depth, supplies, blocked lanes)..."
+                    required
+                  ></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm report-submit-btn">
+                  Post Ground Update
+                </button>
+              </div>
+              <p id="report-form-error" class="form-error" role="alert" hidden></p>
+            </form>
+
+            <!-- Feed Filter & Search Toolbar -->
+            <div class="feed-toolbar">
+              <div class="segmented-control" role="group" aria-label="Filter ground reports by category">
+                <button type="button" class="seg-btn is-active" data-feed-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="seg-btn" data-feed-filter="Hazard" aria-pressed="false">
+                  Hazard
+                </button>
+                <button type="button" class="seg-btn" data-feed-filter="Road Status" aria-pressed="false">
+                  Road Status
+                </button>
+                <button type="button" class="seg-btn" data-feed-filter="Shelter & Aid" aria-pressed="false">
+                  Shelter &amp; Aid
+                </button>
+                <button type="button" class="seg-btn" data-feed-filter="Utilities" aria-pressed="false">
+                  Utilities
+                </button>
+              </div>
+
+              <div class="search-field">
+                <label for="feed-search" class="sr-only">Search reports</label>
+                <input
+                  type="search"
+                  id="feed-search"
+                  placeholder="Filter street, shelter, keyword..."
+                />
+              </div>
+            </div>
+
+            <ul id="ground-reports-list" class="reports-list" aria-live="polite"></ul>
+          </div>
+        </section>
+
+        <!-- QUADRANT 3: Offline-Ready Emergency Directory & First-Aid Guide -->
+        <section id="emergency-directory" class="quadrant" aria-labelledby="directory-heading">
+          <div class="quad-header">
+            <div class="quad-title-wrap">
+              <span class="quad-id">[SEC.03]</span>
+              <h2 id="directory-heading" class="panel-title">Directory &amp; First-Aid Cache</h2>
+            </div>
+
+            <div class="segmented-control" role="tablist" aria-label="Directory sections">
+              <button
+                type="button"
+                id="tab-contacts"
+                class="seg-btn is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-contacts"
+              >
+                Emergency Contacts
+              </button>
+              <button
+                type="button"
+                id="tab-first-aid"
+                class="seg-btn"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-first-aid"
+              >
+                First-Aid Guide
+              </button>
+            </div>
+          </div>
+
+          <div class="directory-content-shell">
+            <div
+              id="panel-contacts"
+              class="directory-tab-panel"
+              role="tabpanel"
+              aria-labelledby="tab-contacts"
+            >
+              <div id="contacts-grid" class="contacts-grid"></div>
+            </div>
+
+            <div
+              id="panel-first-aid"
+              class="directory-tab-panel"
+              role="tabpanel"
+              aria-labelledby="tab-first-aid"
+              hidden
+            >
+              <div id="first-aid-accordions" class="accordion-list"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- QUADRANT 4: Household Disaster Preparedness Checklist -->
+        <section id="preparedness-checklist" class="quadrant" aria-labelledby="checklist-heading">
+          <div class="quad-header">
+            <div class="quad-title-wrap">
+              <span class="quad-id">[SEC.04]</span>
+              <h2 id="checklist-heading" class="panel-title">Household Readiness Checklist</h2>
+            </div>
+            <span class="readiness-pill tabular-nums">
+              <span id="readiness-percent">0%</span> READY
+            </span>
+          </div>
+
+          <div class="checklist-workcell">
+            <div class="checklist-progress-bar">
+              <div class="progress-meta">
+                <span id="readiness-status-text">Readiness Progress</span>
+                <span id="readiness-count-text" class="tabular-nums">0 of 0 items ready</span>
+              </div>
+              <div
+                class="progress-track"
+                role="progressbar"
+                id="readiness-progressbar"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                aria-label="Household disaster preparedness progress"
+              >
+                <div id="readiness-bar-fill" class="progress-fill"></div>
+              </div>
+
+              <div class="segmented-control checklist-tabs" role="group" aria-label="Filter checklist categories">
+                <button type="button" class="seg-btn is-active" data-checklist-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="seg-btn" data-checklist-filter="Emergency Kit" aria-pressed="false">
+                  Emergency Kit
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn"
+                  data-checklist-filter="Important Documents"
+                  aria-pressed="false"
+                >
+                  Documents
+                </button>
+                <button type="button" class="seg-btn" data-checklist-filter="Home Safety" aria-pressed="false">
+                  Home Safety
+                </button>
+              </div>
+            </div>
+
+            <div id="checklist-groups" class="checklist-groups"></div>
+
+            <!-- Add Custom Household Item -->
+            <form id="add-checklist-form" class="add-item-form" novalidate>
+              <div class="add-item-row">
+                <div class="form-field flex-grow">
+                  <label for="custom-item-text" class="sr-only">Item description</label>
+                  <input
+                    type="text"
+                    id="custom-item-text"
+                    placeholder="Add custom household item (e.g., Baby formula)..."
+                    required
+                  />
+                </div>
+                <div class="form-field">
+                  <label for="custom-item-category" class="sr-only">Category</label>
+                  <select id="custom-item-category">
+                    <option value="Emergency Kit">Emergency Kit</option>
+                    <option value="Important Documents">Important Documents</option>
+                    <option value="Home Safety">Home Safety</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Add Item</button>
+              </div>
+              <p id="checklist-form-error" class="form-error" role="alert" hidden></p>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <!-- 5. Footer Status -->
+      <footer class="site-footer">
+        <span class="footer-copy">
+          CivicShield W14 Command · Paper &amp; Ink Layout System · Offline Local Storage
+        </span>
+        <button type="button" id="reset-demo-btn" class="btn-link">Reset Demo Data</button>
+      </footer>
+    </div>
+
+    <!-- Trigger SOS Beacon Modal -->
+    <dialog id="sos-modal" class="sos-modal" aria-labelledby="sos-modal-title">
+      <div class="modal-surface">
+        <div class="modal-header">
+          <div>
+            <h2 id="sos-modal-title" class="modal-title">Trigger SOS Emergency Beacon</h2>
+            <p class="modal-subtitle">
+              Captures GPS coordinates and device battery status to log a priority rescue ticket.
+            </p>
+          </div>
+          <button type="button" id="close-sos-modal-btn" class="icon-close-btn" aria-label="Close SOS modal">
+            &#10005;
+          </button>
+        </div>
+
+        <form id="sos-form" class="sos-form" novalidate>
+          <div class="telemetry-strip">
+            <div class="telemetry-cell">
+              <span class="telemetry-label">GPS Coordinates</span>
+              <span id="sos-coords-display" class="telemetry-value tabular-nums">Detecting...</span>
+              <span id="sos-coords-source" class="telemetry-note"></span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="telemetry-label">Device Battery</span>
+              <span id="sos-battery-display" class="telemetry-value tabular-nums">Reading...</span>
+              <span id="sos-battery-source" class="telemetry-note"></span>
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="sos-emergency-type">Emergency Type</label>
+            <select id="sos-emergency-type" name="type" required>
+              <option value="Medical">Medical Emergency</option>
+              <option value="Trapped">Trapped / Stranded</option>
+              <option value="Evacuation Needed">Evacuation Needed</option>
+            </select>
+          </div>
+
+          <div class="sos-form-row">
+            <div class="form-field">
+              <label for="sos-caller-name">Your Name</label>
+              <input
+                type="text"
+                id="sos-caller-name"
+                name="callerName"
+                placeholder="e.g., Arjun Mehta"
+                required
+              />
+            </div>
+            <div class="form-field">
+              <label for="sos-people-count">People at Location</label>
+              <input
+                type="number"
+                id="sos-people-count"
+                name="peopleCount"
+                min="1"
+                max="50"
+                value="1"
+                required
+              />
+            </div>
+          </div>
+
+          <div class="form-field">
+            <label for="sos-notes">Landmark / Immediate Condition</label>
+            <textarea
+              id="sos-notes"
+              name="notes"
+              rows="2"
+              placeholder="Floor level, injuries, mobility needs, or nearest street sign..."
+              required
+            ></textarea>
+          </div>
+
+          <p id="sos-form-error" class="form-error" role="alert" hidden></p>
+
+          <div class="modal-actions">
+            <button type="button" id="refresh-telemetry-btn" class="btn btn-ghost btn-sm">
+              Refresh Location
+            </button>
+            <div class="modal-actions-right">
+              <button type="button" id="cancel-sos-btn" class="btn btn-ghost btn-sm">Cancel</button>
+              <button type="submit" class="btn btn-sos btn-sm">Log Active SOS Ticket</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </dialog>
+
+    <!-- Toast Notification Region -->
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./script.js"></script>
+  </body>
+</html>

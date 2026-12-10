@@ -1,0 +1,10 @@
+{
+  "name": "CivicShield — Ward 14 Emergency Command",
+  "description": "Community disaster preparedness and emergency information dashboard with tiered alerts, SOS beacon, interactive SVG shelter and hazard map, crowdsourced ground-truth feed, preparedness checklist, and offline-ready emergency directory.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
